@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Klasemen Mini Liga - 3 Tim</title>
+  <style>
+    *{box-sizing:border-box}
+    body{font-family:Inter,system-ui,Segoe UI,Roboto,"Helvetica Neue",Arial;margin:0;background:#0f1720;color:#e6eef6}
+    .container{max-width:980px;margin:36px auto;padding:24px}
+
+    h1{font-size:28px;margin:0 0 18px}
+    .card{background:#0b1220;border-radius:12px;padding:18px;box-shadow:0 6px 18px rgba(2,6,23,.6)}
+
+    .controls{display:flex;gap:12px;align-items:center;margin-bottom:14px}
+    .controls label{font-size:13px;color:#9fb0c9}
+    select,button{background:#0f1a26;border:1px solid #1f2a36;color:#d9eefc;padding:8px 10px;border-radius:8px}
+
+    table{width:100%;border-collapse:collapse}
+    thead th{font-weight:600;text-align:left;padding:12px 10px;color:#a9c0d8;border-bottom:1px solid rgba(255,255,255,.04)}
+    tbody tr{border-bottom:1px solid rgba(255,255,255,.03)}
+    tbody tr:nth-child(even){background:linear-gradient(0deg, rgba(255,255,255,0.008), rgba(255,255,255,0.008))}
+    td{padding:12px 10px;vertical-align:middle}
+
+    .pos{width:40px;font-weight:700;color:#fff}
+    .club{display:flex;align-items:center;gap:12px}
+    .crest{width:36px;height:36px;border-radius:6px;background:#18222b;display:flex;align-items:center;justify-content:center;color:#9fb0c9;font-weight:700}
+    .club-name{font-weight:600}
+    .muted{color:#8aa0b7;font-size:13px}
+
+    .num{width:40px;text-align:center}
+    .poin{font-weight:800;color:#fff;width:72px;text-align:right}
+
+    .last5{display:flex;gap:6px;justify-content:flex-end}
+    .badge{width:20px;height:20px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:12px;color:#fff}
+    .W{background:#20c997}
+    .D{background:#6c757d}
+    .L{background:#ff6b6b}
+
+    tbody tr.leader{background:linear-gradient(90deg, rgba(56,206,195,0.04), rgba(68,138,255,0.02));}
+
+    @media (max-width:640px){
+      .container{padding:12px}
+      thead th:nth-child(n+6), tbody td:nth-child(n+6){display:none}
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Klasemen Mini Liga — 3 Tim</h1>
+    <div class="card">
+      <div class="controls">
+        <label>Musim</label>
+        <select id="season">
+          <option>2025–26</option>
+          <option>2024–25</option>
+        </select>
+
+        <label>Urut berdasarkan</label>
+        <select id="sortBy">
+          <option value="poin">Poin</option>
+          <option value="sg">Selisih Gol (SG)</option>
+          <option value="gm">Gol Masuk (GM)</option>
+        </select>
+      </div>
+
+      <table id="table-klasemen">
+        <thead>
+          <tr>
+            <th class="pos">#</th>
+            <th>Klub</th>
+            <th class="num">T</th>
+            <th class="num">M</th>
+            <th class="num">S</th>
+            <th class="num">K</th>
+            <th class="num">GM</th>
+            <th class="num">GK</th>
+            <th class="num">SG</th>
+            <th class="poin">Poin</th>
+            <th style="width:160px;text-align:right">5 Terakhir</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+
+<script>
+// --- DATA TIM ---
+const teams = [
+  {name:'Munyuk Slayer (Arief)',t:0,m:0,s:0,k:0,gm:0,gk:0,last5:[]},
+  {name:'King MU (Rizal)',t:0,m:0,s:0,k:0,gm:0,gk:0,last5:[]},
+  {name:'King Persib (Zahran)',t:0,m:0,s:0,k:0,gm:0,gk:0,last5:[]}
+];
+
+// --- LOCAL STORAGE ---
+function saveToStorage(){
+  localStorage.setItem("miniLigaTeams", JSON.stringify(teams));
+}
+
+function loadFromStorage(){
+  const data = localStorage.getItem("miniLigaTeams");
+  if(data){
+    const parsed = JSON.parse(data);
+    parsed.forEach((v,i)=> teams[i] = v);
+  }
+}
+
+function computeDerived(team){
+  team.sg = team.gm - team.gk;
+  team.poin = team.m*3 + team.s;
+  return team;
+}
+
+function render(){
+  const tbody=document.querySelector('#table-klasemen tbody');
+  tbody.innerHTML='';
+
+  const arr=teams.map(t=>computeDerived({...t}));
+
+  arr.sort((a,b)=>{
+    if(b.poin!==a.poin) return b.poin-a.poin;
+    if(b.sg!==a.sg) return b.sg-a.sg;
+    if(b.gm!==a.gm) return b.gm-a.gm;
+    return 0;
+  });
+
+  arr.forEach((t,i)=>{
+    const tr=document.createElement('tr');
+    if(i===0) tr.classList.add('leader');
+
+    const tdPos=document.createElement('td'); tdPos.className='pos'; tdPos.textContent=i+1;
+    tr.appendChild(tdPos);
+
+    const tdClub=document.createElement('td');
+    const clubWrap=document.createElement('div'); clubWrap.className='club';
+    const crest=document.createElement('div'); crest.className='crest'; crest.textContent=t.name.split(' ')[0].slice(0,2).toUpperCase();
+    const nameWrap=document.createElement('div');
+    const nameEl=document.createElement('div'); nameEl.className='club-name'; nameEl.textContent=t.name;
+    const small=document.createElement('div'); small.className='muted'; small.textContent='— Mini Liga';
+    nameWrap.appendChild(nameEl); nameWrap.appendChild(small);
+    clubWrap.appendChild(crest); clubWrap.appendChild(nameWrap);
+    tdClub.appendChild(clubWrap);
+    tr.appendChild(tdClub);
+
+    ['t','m','s','k','gm','gk','sg'].forEach(f=>{
+      const td=document.createElement('td'); td.className='num'; td.textContent=t[f]; tr.appendChild(td);
+    });
+
+    const tdP=document.createElement('td'); tdP.className='poin'; tdP.textContent=t.poin; tr.appendChild(tdP);
+
+    const tdLast=document.createElement('td'); tdLast.style.textAlign='right';
+    const lastWrap=document.createElement('div'); lastWrap.className='last5';
+    t.last5.slice().reverse().forEach(r=>{
+      const b=document.createElement('div'); b.className='badge '+r; b.textContent=r;
+      lastWrap.appendChild(b);
+    });
+    tdLast.appendChild(lastWrap);
+    tr.appendChild(tdLast);
+
+    tbody.appendChild(tr);
+  });
+}
+
+// --- LOAD DATA & RENDER AWAL ---
+loadFromStorage();
+teams.forEach(computeDerived);
+render();
+
+document.querySelector('#sortBy').addEventListener('change',()=>render());
+</script>
+
+<!-- Editor -->
+<div class="container">
+  <div class="card" style="margin-top:24px">
+    <h2>Edit Statistik Tim</h2>
+    <div id="editor"></div>
+    <button id="saveStats" style="margin-top:12px;background:#1b2b3a;border:1px solid #294258;padding:10px 16px;border-radius:8px;color:#d9eefc;font-weight:600">Simpan Perubahan</button>
+  </div>
+</div>
+
+<script>
+// --- EDITOR ---
+function renderEditor(){
+  const editWrap=document.getElementById('editor');
+  editWrap.innerHTML='';
+
+  teams.forEach((t,i)=>{
+    const box=document.createElement('div');
+    box.style.marginBottom='16px';
+    box.style.padding='12px';
+    box.style.border='1px solid #1f2a36';
+    box.style.borderRadius='8px';
+
+    const title=document.createElement('div');
+    title.style.marginBottom='8px';
+    title.style.fontWeight='600';
+    title.textContent=t.name;
+    box.appendChild(title);
+
+    const fields=['t','m','s','k','gm','gk'];
+    fields.forEach(f=>{
+      const label=document.createElement('label');
+      label.style.display='block';
+      label.style.marginBottom='4px';
+      label.textContent=f.toUpperCase()+':';
+      const input=document.createElement('input');
+      input.type='number';
+      input.value=t[f];
+      input.style.width='80px';
+      input.style.marginBottom='8px';
+      input.dataset.team=i;
+      input.dataset.field=f;
+
+      input.addEventListener('input',e=>{
+        const teamIndex=e.target.dataset.team;
+        const fieldName=e.target.dataset.field;
+        teams[teamIndex][fieldName]=parseInt(e.target.value)||0;
+      });
+
+      box.appendChild(label);
+      box.appendChild(input);
+    });
+
+    editWrap.appendChild(box);
+  });
+}
+
+renderEditor();
+
+// --- SAVE BUTTON ---
+document.getElementById("saveStats").addEventListener("click",()=>{
+  saveToStorage();
+  render();
+  alert("Statistik berhasil disimpan!");
+});
+</script>
+
+</body>
+</html>
